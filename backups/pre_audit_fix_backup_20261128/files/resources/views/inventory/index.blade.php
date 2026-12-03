@@ -1,0 +1,1037 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory - Gym Supplement Inventory System</title>
+
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('gym_theme') || 'light';
+            if (savedTheme === 'dark') {
+                document.documentElement.classList.add('dark');
+                document.documentElement.setAttribute('data-theme', 'dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-light: #eff6ff;
+            --navy: #0f172a;
+            --background: #f1f5f9;
+            --white: #ffffff;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        html.dark, body.dark-mode {
+            --navy: #060911;
+            --background: #090d16;
+            --white: #131c2e;
+            --text-dark: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #223049;
+            background: #090d16 !important;
+            color: #f8fafc !important;
+        }
+
+        html.dark .inventory-card, body.dark-mode .inventory-card,
+        html.dark .stat-card, body.dark-mode .stat-card {
+            background: #131c2e !important;
+            border-color: #223049 !important;
+            color: #f8fafc !important;
+        }
+
+        html.dark .stat-card .number, body.dark-mode .stat-card .number,
+        html.dark .stat-card h3, body.dark-mode .stat-card h3,
+        html.dark .header h1, body.dark-mode .header h1,
+        html.dark .stock-number, body.dark-mode .stock-number,
+        html.dark .inventory-top h2, body.dark-mode .inventory-top h2 {
+            color: #f8fafc !important;
+        }
+
+        html.dark .stat-icon, body.dark-mode .stat-icon {
+            background: rgba(37, 99, 235, 0.25) !important;
+            color: #60a5fa !important;
+        }
+
+        html.dark table, body.dark-mode table {
+            background: #131c2e !important;
+            color: #f8fafc !important;
+        }
+
+        html.dark th, body.dark-mode th {
+            background: #0b1120 !important;
+            color: #94a3b8 !important;
+            border-color: #223049 !important;
+        }
+
+        html.dark td, body.dark-mode td {
+            border-color: #223049 !important;
+            color: #e2e8f0 !important;
+        }
+
+        html.dark tr:hover td, body.dark-mode tr:hover td {
+            background: #1b263d !important;
+        }
+
+        html.dark tr:nth-child(even) td, body.dark-mode tr:nth-child(even) td {
+            background: #0f1829;
+        }
+
+        html.dark tr:nth-child(even):hover td, body.dark-mode tr:nth-child(even):hover td {
+            background: #1b263d !important;
+        }
+
+        html.dark input, body.dark-mode input,
+        html.dark select, body.dark-mode select {
+            background: #0b1120 !important;
+            color: #f8fafc !important;
+            border-color: #223049 !important;
+        }
+
+        html.dark tfoot td, body.dark-mode tfoot td {
+            background: #0b1120 !important;
+            border-color: #223049 !important;
+            color: #f8fafc !important;
+        }
+
+        html.dark .product-name, body.dark-mode .product-name {
+            color: #f8fafc !important;
+        }
+
+        html.dark .brand-name, body.dark-mode .brand-name {
+            color: #94a3b8 !important;
+        }
+
+        html.dark .category-badge, body.dark-mode .category-badge {
+            background: rgba(37, 99, 235, 0.25) !important;
+            color: #60a5fa !important;
+        }
+
+        html.dark .dup-badge, body.dark-mode .dup-badge {
+            background: rgba(37, 99, 235, 0.2) !important;
+            color: #60a5fa !important;
+        }
+
+        body {
+            background: var(--background);
+            color: var(--text-dark);
+            min-height: 100vh;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1500px;
+            margin: auto;
+            padding: 32px;
+        }
+
+        /* HEADER */
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .page-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .title-icon {
+            width: 52px;
+            height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            border-radius: 14px;
+            font-size: 25px;
+            box-shadow: 0 5px 12px rgba(37, 99, 235, 0.2);
+        }
+
+        h1 {
+            color: var(--text-dark);
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            margin-top: 6px;
+            font-size: 14px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 18px;
+            background: white;
+            color: var(--primary);
+            border: 1px solid #dbeafe;
+            text-decoration: none;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .back-btn:hover {
+            background: var(--primary-light);
+        }
+
+        .theme-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 10px 16px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--white);
+            color: var(--text-dark);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .theme-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        /* STATISTICS */
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 24px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+        }
+
+        .stat-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .stat-card h3 {
+            font-size: 14px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #eff6ff;
+            color: #2563eb;
+            border-radius: 10px;
+            font-size: 19px;
+            font-weight: bold;
+        }
+
+        .stat-card .number {
+            font-size: 30px;
+            font-weight: 700;
+            color: var(--navy);
+        }
+
+        .stat-card .description {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        .blue { border-top: 3px solid #2563eb; }
+        .green { border-top: 3px solid #22c55e; }
+        .orange { border-top: 3px solid #f59e0b; }
+        .red { border-top: 3px solid #ef4444; }
+        .purple { border-top: 3px solid #8b5cf6; }
+
+        /* INVENTORY CARD */
+
+        .inventory-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 25px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+            margin-bottom: 25px;
+        }
+
+        .inventory-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 22px;
+        }
+
+        .inventory-top h2 {
+            font-size: 22px;
+            color: var(--text-dark);
+            font-weight: 700;
+        }
+
+        .inventory-top p {
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            position: relative;
+            width: 260px;
+        }
+
+        .search-box span {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 16px;
+        }
+
+        input, select {
+            padding: 11px 13px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            outline: none;
+            font-size: 16px;
+            background: #f8fafc;
+            color: #334155;
+            transition: 0.2s;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding-left: 38px;
+        }
+
+        select {
+            min-width: 160px;
+            cursor: pointer;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+        }
+
+        /* TABLE */
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1000px;
+        }
+
+        th, td {
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 16px;
+            white-space: nowrap;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 15px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        tbody tr {
+            transition: background 0.2s;
+        }
+
+        /* Zebra striping */
+        tbody tr:nth-child(even) {
+            background: #f9fafb;
+        }
+
+        tbody tr:hover {
+            background: #f0f4ff;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tfoot td {
+            background: #f8fafc;
+            font-size: 16px;
+            font-weight: 700;
+            border-top: 2px solid #e2e8f0;
+            border-bottom: none;
+        }
+
+        .product-name {
+            color: #0f172a;
+            font-weight: 600;
+        }
+
+        .brand-name {
+            color: #475569;
+        }
+
+        .category-badge {
+            display: inline-block;
+            background: #eff6ff;
+            color: #2563eb;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .dup-badge {
+            display: inline-block;
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+
+        .stock-number {
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .threshold {
+            color: #64748b;
+        }
+
+        /* STATUS BADGES */
+
+        .status {
+            padding: 6px 11px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 700;
+            display: inline-block;
+        }
+
+        .status-in {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .status-low {
+            background: #fef3c7;
+            color: #b45309;
+        }
+
+        .status-out {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .status-expired {
+            background: #ede9fe;
+            color: #6d28d9;
+        }
+
+        .expiry-warning {
+            color: #f59e0b;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .expiry-danger {
+            color: #ef4444;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 40px;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .table-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-top: 18px;
+            margin-top: 5px;
+            border-top: 1px solid #f1f5f9;
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        /* RESPONSIVE */
+        html, body {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1500px;
+            margin: auto;
+            padding: 32px;
+            box-sizing: border-box;
+        }
+
+        @media (max-width: 1100px) {
+            .stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 18px 14px;
+            }
+
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 14px;
+            }
+
+            h1 {
+                font-size: 26px;
+            }
+
+            .header-actions {
+                width: 100%;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .back-btn, .theme-btn {
+                flex: 1;
+                min-width: 140px;
+                justify-content: center;
+                min-height: 42px;
+            }
+
+            .inventory-card {
+                padding: 18px 14px;
+            }
+
+            .inventory-top {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 14px;
+            }
+
+            .inventory-top h2 {
+                font-size: 20px;
+            }
+
+            .filters {
+                width: 100%;
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+
+            select {
+                width: 100%;
+            }
+
+            th {
+                padding: 12px 14px;
+                font-size: 15px;
+            }
+
+            td {
+                padding: 12px 14px;
+                font-size: 16px;
+            }
+        }
+
+        @media (max-width: 580px) {
+            .stats {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .stat-card {
+                padding: 16px 14px;
+            }
+
+            .stat-card .number {
+                font-size: 30px;
+            }
+
+            .inventory-card {
+                padding: 14px 10px;
+                border-radius: 10px;
+            }
+
+            .table-footer {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .container {
+                padding: 10px 6px;
+            }
+
+            .header-actions {
+                flex-direction: column;
+            }
+
+            .back-btn, .theme-btn {
+                width: 100%;
+            }
+
+            .stat-card {
+                padding: 14px 10px;
+            }
+
+            .inventory-card {
+                padding: 12px 6px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <div class="page-title">
+            <div class="title-icon">▦</div>
+
+            <div>
+                <h1>Inventory Management</h1>
+                <p>Consolidated product stock overview with aggregated quantities and expiration tracking.</p>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <button type="button" onclick="toggleAppTheme()" id="themeBtn" class="theme-btn" title="Switch White / Dark Mode">
+                <span id="themeBtnIcon">🌙</span>
+                <span id="themeBtnText">Dark Mode</span>
+            </button>
+
+            <a href="{{ route('dashboard') }}" class="back-btn">
+                ← Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- INVENTORY STATISTICS -->
+
+    <div class="stats">
+
+        <div class="stat-card blue">
+            <div class="stat-top">
+                <h3>Unique Products</h3>
+                <div class="stat-icon">▦</div>
+            </div>
+
+            <div class="number">{{ $totalProducts }}</div>
+            <div class="description">Distinct products in inventory</div>
+        </div>
+
+        <div class="stat-card green">
+            <div class="stat-top">
+                <h3>Total Units</h3>
+                <div class="stat-icon">📦</div>
+            </div>
+
+            <div class="number">{{ number_format($totalUnits) }}</div>
+            <div class="description">Combined stock across all products</div>
+        </div>
+
+        <div class="stat-card orange">
+            <div class="stat-top">
+                <h3>Low Stock</h3>
+                <div class="stat-icon">↓</div>
+            </div>
+
+            <div class="number">{{ $lowStock }}</div>
+            <div class="description">Products needing restocking</div>
+        </div>
+
+        <div class="stat-card red">
+            <div class="stat-top">
+                <h3>Out of Stock</h3>
+                <div class="stat-icon">!</div>
+            </div>
+
+            <div class="number">{{ $outOfStock }}</div>
+            <div class="description">Products currently unavailable</div>
+        </div>
+
+        <div class="stat-card purple">
+            <div class="stat-top">
+                <h3>Expired</h3>
+                <div class="stat-icon">⌛</div>
+            </div>
+
+            <div class="number">{{ $expired }}</div>
+            <div class="description">Products past expiration date</div>
+        </div>
+
+    </div>
+
+    <!-- AGGREGATED PRODUCT STOCK LIST -->
+
+    <div class="inventory-card">
+
+        <div class="inventory-top">
+            <div>
+                <h2>📋 Product Stock List</h2>
+                <p>Each unique product shown once with aggregated stock quantities. Duplicate records are consolidated.</p>
+            </div>
+
+            <div class="filters">
+
+                <div class="search-box">
+                    <span>⌕</span>
+
+                    <input
+                        type="text"
+                        id="searchInput"
+                        placeholder="Search products..."
+                    >
+                </div>
+
+                <select id="statusFilter">
+                    <option value="all">All Status</option>
+                    <option value="in stock">In Stock</option>
+                    <option value="low stock">Low Stock</option>
+                    <option value="out of stock">Out of Stock</option>
+                    <option value="expired">Expired</option>
+                </select>
+
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+
+            <table id="inventoryTable">
+
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Product Name</th>
+                        <th>Brand</th>
+                        <th>Category</th>
+                        <th>Supplier</th>
+                        <th>Total Stock</th>
+                        <th>Threshold</th>
+                        <th>Selling Price</th>
+                        <th>Stock Value</th>
+                        <th>Nearest Expiry</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @forelse ($stockList as $index => $item)
+
+                        @php
+                            $isExpired = $item->nearest_expiry &&
+                                $item->nearest_expiry < now()->toDateString();
+
+                            if ($isExpired) {
+                                $status = 'Expired';
+                                $statusClass = 'status-expired';
+                            } elseif ($item->total_stock <= 0) {
+                                $status = 'Out of Stock';
+                                $statusClass = 'status-out';
+                            } elseif ($item->total_stock <= $item->low_stock_threshold) {
+                                $status = 'Low Stock';
+                                $statusClass = 'status-low';
+                            } else {
+                                $status = 'In Stock';
+                                $statusClass = 'status-in';
+                            }
+
+                            $stockValue = $item->total_stock * $item->selling_price;
+
+                            $daysUntilExpiry = null;
+                            if ($item->nearest_expiry && !$isExpired) {
+                                $daysUntilExpiry = (int) now()->diffInDays(\Carbon\Carbon::parse($item->nearest_expiry), false);
+                            }
+                        @endphp
+
+                        <tr>
+                            <td>{{ $index + 1 }}</td>
+
+                            <td class="product-name">
+                                {{ $item->product_name }}
+                                @if ($item->record_count > 1)
+                                    <span class="dup-badge" title="{{ $item->record_count }} duplicate records aggregated">{{ $item->record_count }} records</span>
+                                @endif
+                            </td>
+
+                            <td class="brand-name">
+                                {{ $item->brand ?? 'N/A' }}
+                            </td>
+
+                            <td>
+                                <span class="category-badge">
+                                    {{ $item->category ?? 'N/A' }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ $item->supplier ?? 'N/A' }}
+                            </td>
+
+                            <td class="stock-number">
+                                {{ number_format($item->total_stock) }} units
+                            </td>
+
+                            <td class="threshold">
+                                {{ $item->low_stock_threshold }} units
+                            </td>
+
+                            <td>
+                                ₱{{ number_format($item->selling_price, 2) }}
+                            </td>
+
+                            <td>
+                                <strong>₱{{ number_format($stockValue, 2) }}</strong>
+                            </td>
+
+                            <td>
+                                @if ($item->nearest_expiry)
+                                    {{ \Carbon\Carbon::parse($item->nearest_expiry)->format('M d, Y') }}
+                                    @if ($isExpired)
+                                        <br><span class="expiry-danger">EXPIRED</span>
+                                    @elseif ($daysUntilExpiry !== null && $daysUntilExpiry <= 30)
+                                        <br><span class="expiry-warning">{{ $daysUntilExpiry }} days left</span>
+                                    @endif
+                                @else
+                                    N/A
+                                @endif
+                            </td>
+
+                            <td>
+                                <span class="status {{ $statusClass }}">
+                                    {{ $status }}
+                                </span>
+                            </td>
+                        </tr>
+
+                    @empty
+
+                        <tr>
+                            <td colspan="11" class="empty">
+                                No products found in inventory. Add products first.
+                            </td>
+                        </tr>
+
+                    @endforelse
+
+                </tbody>
+
+                @if ($stockList->count())
+                    <tfoot>
+                        <tr>
+                            <td colspan="5" style="text-align: right;">Totals:</td>
+                            <td>{{ number_format($totalUnits) }} units</td>
+                            <td></td>
+                            <td></td>
+                            <td><strong>₱{{ number_format($totalStockValue, 2) }}</strong></td>
+                            <td colspan="2"></td>
+                        </tr>
+                    </tfoot>
+                @endif
+
+            </table>
+
+        </div>
+
+        <div class="table-footer">
+            <span id="searchResults">
+                Showing {{ $stockList->count() }} unique products
+                @if ($stockList->sum('record_count') > $stockList->count())
+                    ({{ $stockList->sum('record_count') }} total records consolidated)
+                @endif
+            </span>
+
+            <span>Gym Supplement Inventory System</span>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    const searchInput = document.getElementById('searchInput');
+    const statusFilter = document.getElementById('statusFilter');
+    const rows = document.querySelectorAll('#inventoryTable tbody tr');
+    const searchResults = document.getElementById('searchResults');
+
+    function filterInventory() {
+        const searchValue = searchInput.value.toLowerCase().trim();
+        const selectedStatus = statusFilter.value;
+
+        let visibleCount = 0;
+
+        rows.forEach(function (row) {
+            const rowText = row.innerText.toLowerCase();
+            const statusCell = row.cells[10];
+
+            if (!statusCell) {
+                row.style.display = 'none';
+                return;
+            }
+
+            const statusText = statusCell.innerText.toLowerCase().trim();
+
+            const matchesSearch = rowText.includes(searchValue);
+
+            const matchesStatus =
+                selectedStatus === 'all' ||
+                statusText === selectedStatus;
+
+            const isVisible = matchesSearch && matchesStatus;
+
+            row.style.display = isVisible ? '' : 'none';
+
+            if (isVisible) {
+                visibleCount++;
+            }
+        });
+
+        searchResults.textContent =
+            'Showing ' + visibleCount + ' product(s)';
+    }
+
+    searchInput.addEventListener('input', filterInventory);
+    statusFilter.addEventListener('change', filterInventory);
+</script>
+
+    <!-- Lucide Icons & Theme Script -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        function applyAppTheme(theme) {
+            const isDark = theme === 'dark';
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+                document.body.classList.add('dark-mode');
+                document.documentElement.setAttribute('data-theme', 'dark');
+                localStorage.setItem('gym_theme', 'dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.body.classList.remove('dark-mode');
+                document.documentElement.setAttribute('data-theme', 'light');
+                localStorage.setItem('gym_theme', 'light');
+            }
+
+            const themeText = document.getElementById('themeBtnText');
+            const themeIcon = document.getElementById('themeBtnIcon');
+            if (themeText && themeIcon) {
+                themeText.textContent = isDark ? 'White Mode' : 'Dark Mode';
+                themeIcon.textContent = isDark ? '☀️' : '🌙';
+            }
+
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        function toggleAppTheme() {
+            const current = localStorage.getItem('gym_theme') || 'light';
+            applyAppTheme(current === 'dark' ? 'light' : 'dark');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const current = localStorage.getItem('gym_theme') || 'light';
+            applyAppTheme(current);
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        });
+    </script>
+</body>
+</html>
